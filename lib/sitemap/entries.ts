@@ -6,7 +6,7 @@ import { REGIONAL_SECTION_PATHS } from "@/lib/cities/routing";
 import { COLLECTIONS } from "@/lib/data";
 import { getProductSlug } from "@/lib/product-slug";
 import { SITE_URL } from "@/lib/seo/site";
-import { getCatalogProducts } from "@/lib/products-service";
+import { getCatalogForSitemap } from "@/lib/products-service";
 
 /** Индексируемые страницы без префикса города */
 export const GLOBAL_ROUTES = [
@@ -104,7 +104,7 @@ export async function buildProductSitemapEntries(
   now = new Date()
 ): Promise<MetadataRoute.Sitemap> {
   const citySlugs = getCitySlugsForProductBatch(batchIndex);
-  const products = await getCatalogProducts().catch(() => []);
+  const products = await getCatalogForSitemap();
   const urls: MetadataRoute.Sitemap = [];
 
   for (const citySlug of citySlugs) {

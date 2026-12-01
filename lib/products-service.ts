@@ -44,6 +44,29 @@ function sortStaticProducts(products: Product[], sort: string): Product[] {
   return list;
 }
 
+/**
+ * Каталог для sitemap — только реальные товары AdvantShop.
+ *
+ * Демо-набор PRODUCTS сюда намеренно не подставляется: иначе в карту сайта
+ * уходят URL, которых нет на витрине (сборка без env — типовой случай для Docker).
+ * Если AdvantShop недоступен, лучше отдать пустой список, чем ложные URL.
+ */
+export async function getCatalogForSitemap(): Promise<Product[]> {
+  if (!isAdvantShopConfigured()) {
+    console.error(
+      "Sitemap: AdvantShop не настроен (ADVANTSHOP_BASE_URL / ADVANTSHOP_CATEGORY_MAP) — товарные карты будут пустыми"
+    );
+    return [];
+  }
+
+  try {
+    return await getCachedAdvantShopCatalog("all", "default");
+  } catch (error) {
+    console.error("Sitemap: каталог AdvantShop недоступен:", error);
+    return [];
+  }
+}
+
 export async function getCatalogProducts(options?: {
   collection?: CollectionSlug;
   sort?: string;
