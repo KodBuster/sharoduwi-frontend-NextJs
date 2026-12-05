@@ -140,7 +140,7 @@ export async function middleware(request: NextRequest) {
 
   // Переименованные коллекции: старый slug → актуальный (301), с сохранением города.
   const legacyCollectionTarget = getLegacyCollectionRedirect(pathname);
-  if (legacyCollectionTarget) {
+  if (legacyCollectionTarget && legacyCollectionTarget !== pathname) {
     return finish(redirectTo(request, legacyCollectionTarget, 301));
   }
 
@@ -151,7 +151,10 @@ export async function middleware(request: NextRequest) {
     const canonical = LEGACY_CITY_SLUGS[firstSegment];
     const rest = segments.slice(1);
     const newPath = cityPath(canonical, rest.length ? `/${rest.join("/")}` : "/");
-    return finish(redirectTo(request, newPath, 301));
+    // Защита от петли: редиректим только если путь действительно меняется.
+    if (newPath !== pathname) {
+      return finish(redirectTo(request, newPath, 301));
+    }
   }
 
   if (

@@ -135,9 +135,13 @@ export const DEFAULT_CITY_SLUG: CitySlug =
 
 export const CITY_COOKIE = "sharoduwi_city";
 
+/**
+ * Старые slug городов → актуальные.
+ * ВАЖНО: сюда попадают только РАЗЛИЧАЮЩИЕСЯ значения. Запись вида
+ * `ilinskoe: "ilinskoe"` даёт 301 сам на себя — бесконечный цикл редиректов.
+ */
 export const LEGACY_CITY_SLUGS: Record<string, CitySlug> = {
   zhukovsky: "zhukovskiy",
-  ilinskoe: "ilinskoe",
 };
 
 export function toPublicCity(city: CityConfig): CityPublic {
