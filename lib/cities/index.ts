@@ -72,6 +72,8 @@ export type { GeoLocationHint } from "@/lib/cities/geoip";
 export {
   CITY_COOKIE_MAX_AGE,
   LEGACY_PATH_REDIRECTS,
+  LEGACY_COLLECTION_SLUGS,
+  getLegacyCollectionRedirect,
   getLegacyNextRedirects,
   getLegacyNextRewrites,
   getRegionalRootConsolidationRedirect,

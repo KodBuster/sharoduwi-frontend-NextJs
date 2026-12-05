@@ -14,6 +14,8 @@ export const CITY_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
 export {
   LEGACY_PATH_REDIRECTS,
+  LEGACY_COLLECTION_SLUGS,
+  getLegacyCollectionRedirect,
   getLegacyNextRedirects,
   getLegacyNextRewrites,
 } from "@/lib/cities/legacy-routes";

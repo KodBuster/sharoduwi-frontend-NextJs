@@ -17,6 +17,7 @@ import {
 import type { GeoLocationHint } from "@/lib/cities";
 import {
   CITY_COOKIE_MAX_AGE,
+  getLegacyCollectionRedirect,
   getLegacyPathRedirect,
   getRegionalRootConsolidationRedirect,
   isAppRootSegment,
@@ -135,6 +136,12 @@ export async function middleware(request: NextRequest) {
   const legacyTarget = getLegacyPathRedirect(pathname);
   if (legacyTarget) {
     return finish(redirectTo(request, legacyTarget, 301));
+  }
+
+  // Переименованные коллекции: старый slug → актуальный (301), с сохранением города.
+  const legacyCollectionTarget = getLegacyCollectionRedirect(pathname);
+  if (legacyCollectionTarget) {
+    return finish(redirectTo(request, legacyCollectionTarget, 301));
   }
 
   const segments = pathname.split("/").filter(Boolean);

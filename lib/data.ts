@@ -45,7 +45,7 @@ export type CollectionSlug =
   | "premium-shary"
   | "shary-pod-potolok-1"
   | "russkii-stil-1"
-  | "oblaka-iz-5-sharov-bez-gruzov"
+  | "fontany-iz-5-sharov"
   | "fontany-iz-7-sharov"
   | "fontany-iz-sharov-1"
   | "dlya-devochek-1"
@@ -70,7 +70,7 @@ export const COLLECTIONS: Collection[] = [
   { slug: "premium-shary", categoryPath: "premium-shary", href: `${COLLECTIONS_BASE}/premium-shary`, name: "Премиум шары", sub: "вау-эффект", colors: ["sky", "white", "lav"] },
   { slug: "shary-pod-potolok-1", categoryPath: "shary-pod-potolok-1", href: `${COLLECTIONS_BASE}/shary-pod-potolok-1`, name: "Шары под потолок", sub: "облако под потолком", colors: ["pink", "lav", "pink", "sky"] },
   { slug: "russkii-stil-1", categoryPath: "russkii-stil-1", href: `${COLLECTIONS_BASE}/russkii-stil-1`, name: "Русский стиль", sub: "в народных мотивах", colors: ["red", "sun", "white"] },
-  { slug: "oblaka-iz-5-sharov-bez-gruzov", categoryPath: "oblaka-iz-5-sharov-bez-gruzov", href: `${COLLECTIONS_BASE}/oblaka-iz-5-sharov-bez-gruzov`, name: "Облака из 5 шаров без грузов", sub: "лёгкий набор", colors: ["pink", "lav", "sky", "mint"] },
+  { slug: "fontany-iz-5-sharov", categoryPath: "fontany-iz-5-sharov", href: `${COLLECTIONS_BASE}/fontany-iz-5-sharov`, name: "Фонтаны из 5 шаров", sub: "лёгкий набор", colors: ["pink", "lav", "sky", "mint"] },
   { slug: "fontany-iz-7-sharov", categoryPath: "fontany-iz-7-sharov", href: `${COLLECTIONS_BASE}/fontany-iz-7-sharov`, name: "Фонтаны из 7 шаров", sub: "пышный фонтан", colors: ["sun", "mint", "lav", "pink"] },
   { slug: "fontany-iz-sharov-1", categoryPath: "fontany-iz-sharov-1", href: `${COLLECTIONS_BASE}/fontany-iz-sharov-1`, name: "Фонтаны из шаров", sub: "классический фонтан", colors: ["lav", "pink", "mint"] },
   { slug: "dlya-devochek-1", categoryPath: "dlya-devochek-1", href: `${COLLECTIONS_BASE}/dlya-devochek-1`, name: "Для девочек", sub: "нежно и мило", colors: ["pink", "lav", "white"] },
@@ -145,14 +145,14 @@ export interface ProductDetails extends Product {
 export const PRODUCTS: Product[] = [
   { id: 1, name: "Фольгированная цифра «Гелий»", collectionSlug: "set-s-tsifroi", collection: "Сет с цифрой", tags: ["Цифры"], price: 590, colors: ["pink"], tag: "hit" },
   { id: 2, name: "Набор «С Днём Рождения»", collectionSlug: "nabory-sharov-bazovye", collection: "Наборы шаров базовые", tags: [], price: 2490, old: 2900, colors: ["pink", "sun", "sky"], tag: "hit" },
-  { id: 3, name: "Облако из 15 шаров", collectionSlug: "oblaka-iz-5-sharov-bez-gruzov", collection: "Облака из 5 шаров без грузов", tags: [], price: 1890, old: 2300, colors: ["pink", "sky", "mint", "lav"] },
+  { id: 3, name: "Облако из 15 шаров", collectionSlug: "fontany-iz-5-sharov", collection: "Фонтаны из 5 шаров", tags: [], price: 1890, old: 2300, colors: ["pink", "sky", "mint", "lav"] },
   { id: 4, name: "Композиция «Единорог»", collectionSlug: "dlya-devochek-1", collection: "Для девочек", tags: ["Детям"], price: 2990, colors: ["lav", "pink", "mint"], tag: "new" },
   { id: 5, name: "Сердца «Я люблю тебя»", collectionSlug: "dlya-vliublennykh", collection: "Для влюблённых", tags: ["Романтика"], price: 1690, colors: ["pink", "red"] },
   { id: 6, name: "Набор «Выписка: Мальчик»", collectionSlug: "dlya-novorozhdennykh", collection: "Для новорождённых", tags: ["Выписка"], price: 2290, colors: ["sky", "white", "mint"] },
   { id: 7, name: "Набор «Выписка: Девочка»", collectionSlug: "dlya-novorozhdennykh", collection: "Для новорождённых", tags: ["Выписка"], price: 2290, colors: ["pink", "white", "lav"] },
   { id: 8, name: "Цифра + россыпь звёзд", collectionSlug: "set-s-tsifroi", collection: "Сет с цифрой", tags: ["Цифры"], price: 1290, colors: ["sun", "pink"] },
   { id: 9, name: "Букет «Радуга»", collectionSlug: "nabory-sharov-bazovye", collection: "Наборы шаров базовые", tags: [], price: 2190, colors: ["pink", "sun", "mint", "sky", "lav"], tag: "hit" },
-  { id: 10, name: "Шары с конфетти (5 шт)", collectionSlug: "oblaka-iz-5-sharov-bez-gruzov", collection: "Облака из 5 шаров без грузов", tags: [], price: 990, colors: ["pink", "sun", "mint"] },
+  { id: 10, name: "Шары с конфетти (5 шт)", collectionSlug: "fontany-iz-5-sharov", collection: "Фонтаны из 5 шаров", tags: [], price: 990, colors: ["pink", "sun", "mint"] },
   { id: 11, name: "Композиция «Космос»", collectionSlug: "dlya-malchikov-1", collection: "Для мальчиков", tags: ["Детям"], price: 3290, colors: ["lav", "sky", "pink"], tag: "new" },
   { id: 12, name: "Гигант-сердце 90 см", collectionSlug: "dlya-vliublennykh", collection: "Для влюблённых", tags: ["Романтика"], price: 1490, colors: ["pink"] },
 ];
