@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 
 import {
   fetchAdvantShopProducts,
+  fetchAdvantShopRecommendedProducts,
   loadAdvantShopProductDetails,
 } from "@/lib/advantshop/catalog";
 import {
@@ -165,19 +166,27 @@ export async function getRelatedProducts(
 }
 
 /**
- * Товары с маркером «Рекомендуем» в AdvantShop — для полки «Рекомендуем» на главной.
- * Список берётся из того же кэша, что и каталог, поэтому отдельного запроса к API нет.
+ * Товары со свойством «Рекомендованный» = «да» — для полки «Рекомендуем» на главной.
  *
- * Жёсткий таймаут: если каталог ещё не прогрет, страница не должна ждать полный
- * обход 22 категорий (иначе сборочный бюджет 60 с на страницу вылетает).
- * Пустой ответ не проблема — клиент дополнит полку из загруженного каталога.
+ * Каталог AdvantShop не отдаёт свойства товаров в общем списке, поэтому полка
+ * собирается отдельным обходом с кэшем (5 мин, как каталог) и бюджетом времени.
+ * Пустой ответ не критичен: клиент дополнит полку из загруженного каталога.
  */
+const getCachedRecommendedProducts = unstable_cache(
+  async (limit: number) => {
+    if (!isAdvantShopConfigured()) return [] as Product[];
+    return fetchAdvantShopRecommendedProducts({ limit });
+  },
+  ["advantshop-recommended"],
+  { revalidate: CATALOG_REVALIDATE_SECONDS, tags: ["catalog"] }
+);
+
 export async function getRecommendedProducts(
   limit = RECOMMENDED_LIMIT,
   timeoutMs = 8000
 ): Promise<Product[]> {
   const catalog = await Promise.race([
-    getCatalogProducts().catch(() => [] as Product[]),
+    getCachedRecommendedProducts(limit).catch(() => [] as Product[]),
     new Promise<Product[]>((resolve) => {
       setTimeout(() => resolve([]), timeoutMs).unref?.();
     }),

@@ -78,7 +78,10 @@ export default function SitePage({
       <Hero />
       <Recommended items={recommendedProducts} />
       <Collections />
-      <Shop previewLimit={4} excludeRecommended />
+      <Shop
+        previewLimit={4}
+        excludeIds={recommendedProducts?.map((product) => product.id)}
+      />
       <HowItWorks />
       <WhySection />
       <GuaranteeSection />

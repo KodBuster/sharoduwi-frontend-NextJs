@@ -3,6 +3,7 @@ import { getCollectionName } from "@/lib/data";
 import type { CollectionSlug } from "@/lib/products";
 import { getProductSlug } from "@/lib/product-slug";
 import { inferProductTags, inferTagsFromCollection, parseTagsFromPropertyValue } from "@/lib/products";
+import { hasRecommendedProperty } from "@/lib/recommended";
 import { resolveAdvantShopImageUrl, resolveAdvantShopImageUrls } from "./images";
 import type {
   AdvantShopCatalogProduct,
@@ -114,19 +115,14 @@ function mapBadge(
 }
 
 /**
- * Маркер «Рекомендуем» в AdvantShop.
- * В API это булево поле `recomended` (историческое написание с одной «m»),
- * плюс подстраховка по пользовательским маркерам с тем же названием.
+ * Признак «Рекомендуем» для полки на главной.
+ *
+ * Источник — свойство товара «Рекомендованный» = «да», а не маркер.
+ * Свойства приходят только при отдельном запросе `GET /api/products/{id}/properties`,
+ * поэтому здесь мы просто читаем уже загруженные свойства товара.
  */
-function isRecommendedProduct(
-  product: Pick<AdvantShopCatalogProduct, "recomended" | "recommended" | "markers">
-): boolean {
-  if (product.recomended || product.recommended) return true;
-
-  return (product.markers ?? []).some((marker) => {
-    const title = (marker.title ?? "").toLowerCase();
-    return title.includes("рекоменд");
-  });
+function isRecommendedProduct(properties: AdvantShopProperty[]): boolean {
+  return hasRecommendedProperty(properties);
 }
 
 function resolveProductTags(
@@ -175,7 +171,7 @@ export function mapCatalogProduct(
     old,
     colors: ["pink"],
     tag: mapBadge(item),
-    recommended: isRecommendedProduct(item),
+    recommended: isRecommendedProduct(properties),
     img: rawImage ? resolveAdvantShopImageUrl(rawImage, "middle") : undefined,
     artNo: pickArtNo(item),
     urlPath: item.urlPath,

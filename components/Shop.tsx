@@ -21,8 +21,8 @@ interface ShopProps {
   /** Плашка Яндекс.Рейтинга над чипами (страница Каталог) */
   showTrustBadge?: boolean;
   trustBadge?: YandexTrustBadgeData;
-  /** На главной: не дублировать товары, уже показанные в полке «Рекомендуем» */
-  excludeRecommended?: boolean;
+  /** id товаров, уже показанных выше (полка «Рекомендуем») — не дублируем */
+  excludeIds?: number[];
 }
 
 export function Shop({
@@ -32,7 +32,7 @@ export function Shop({
   previewLimit,
   showTrustBadge = false,
   trustBadge,
-  excludeRecommended = false,
+  excludeIds,
 }: ShopProps) {
   const {
     activeTag,
@@ -56,19 +56,21 @@ export function Shop({
   const isFullCatalog = !isPreview && !favOnly && !isCategoryPage;
 
   const list = useMemo(() => {
+    const excluded = excludeIds?.length ? new Set(excludeIds) : null;
+
     return products.filter((p) => {
       const okTag = isFullCatalog ? productMatchesTag(p, activeTag) : true;
       const okCollection =
         !collectionFilter || p.collectionSlug === collectionFilter;
       const okFav = !favOnly || isFav(p.id);
-      // На главной над каталогом уже есть полка «Рекомендуем» — не повторяем те же карточки
-      const okNotRecommended = !(excludeRecommended && p.recommended);
-      return okTag && okCollection && okFav && okNotRecommended;
+      // На главной над каталогом уже есть полка «Рекомендуем» — не повторяем эти карточки
+      const okNotExcluded = !excluded || !excluded.has(p.id);
+      return okTag && okCollection && okFav && okNotExcluded;
     });
   }, [
     activeTag,
     collectionFilter,
-    excludeRecommended,
+    excludeIds,
     favOnly,
     isFav,
     isFullCatalog,

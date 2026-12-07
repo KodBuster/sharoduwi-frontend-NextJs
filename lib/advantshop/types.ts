@@ -5,13 +5,6 @@ export type AdvantShopPhoto = {
   main?: boolean;
 };
 
-export type AdvantShopMarker = {
-  title?: string | null;
-  colorBackground?: string | null;
-  colorText?: string | null;
-  sortOrder?: number;
-};
-
 export type AdvantShopCatalogProduct = {
   productId: number;
   offerId?: number;
@@ -26,10 +19,6 @@ export type AdvantShopCatalogProduct = {
   newProduct?: boolean;
   bestseller?: boolean;
   sales?: boolean;
-  /** Маркер «Рекомендуем» (в API AdvantShop пишется с одной «m») */
-  recomended?: boolean;
-  recommended?: boolean;
-  markers?: AdvantShopMarker[] | null;
   photoMiddle?: string | null;
   photoSmall?: string | null;
   photoBig?: string | null;

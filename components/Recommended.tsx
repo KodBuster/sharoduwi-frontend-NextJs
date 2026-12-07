@@ -4,19 +4,13 @@ import { useMemo } from "react";
 
 import { CityLink } from "@/components/CityLink";
 import { ProductCard } from "@/components/product/ProductCard";
-import { useApp } from "@/context/AppContext";
 import type { Product } from "@/lib/data";
 import { resolveRecommendedProducts } from "@/lib/recommended";
 
 export function Recommended({ items }: { items?: Product[] }) {
-  const { products } = useApp();
+  const list = useMemo(() => resolveRecommendedProducts(items), [items]);
 
-  const list = useMemo(
-    () => resolveRecommendedProducts(products, items),
-    [products, items]
-  );
-
-  // Нет товаров с меткой — полки нет, чтобы не показывать пустой блок
+  // Нет товаров со свойством «Рекомендованный» = «да» — полки нет
   if (!list.length) return null;
 
   return (
