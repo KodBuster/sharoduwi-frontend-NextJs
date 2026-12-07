@@ -113,6 +113,22 @@ function mapBadge(
   return undefined;
 }
 
+/**
+ * Маркер «Рекомендуем» в AdvantShop.
+ * В API это булево поле `recomended` (историческое написание с одной «m»),
+ * плюс подстраховка по пользовательским маркерам с тем же названием.
+ */
+function isRecommendedProduct(
+  product: Pick<AdvantShopCatalogProduct, "recomended" | "recommended" | "markers">
+): boolean {
+  if (product.recomended || product.recommended) return true;
+
+  return (product.markers ?? []).some((marker) => {
+    const title = (marker.title ?? "").toLowerCase();
+    return title.includes("рекоменд");
+  });
+}
+
 function resolveProductTags(
   item: AdvantShopCatalogProduct,
   properties: AdvantShopProperty[] = [],
@@ -159,6 +175,7 @@ export function mapCatalogProduct(
     old,
     colors: ["pink"],
     tag: mapBadge(item),
+    recommended: isRecommendedProduct(item),
     img: rawImage ? resolveAdvantShopImageUrl(rawImage, "middle") : undefined,
     artNo: pickArtNo(item),
     urlPath: item.urlPath,

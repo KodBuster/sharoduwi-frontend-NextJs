@@ -7,9 +7,20 @@ import { getCollectionImageSrc, getCollectionVideoSrc } from "@/lib/collection-i
 import { hexa } from "@/lib/balloons";
 import { CityLink } from "@/components/CityLink";
 
+/** Порядок карточек на главной: «Пиротехника» и «Наборы шаров базовые» поменяны местами */
+const HOME_COLLECTIONS = (() => {
+  const list = [...COLLECTIONS];
+  const bazovye = list.findIndex((c) => c.slug === "nabory-sharov-bazovye");
+  const piro = list.findIndex((c) => c.slug === "pirotekhnika");
+  if (bazovye !== -1 && piro !== -1) {
+    [list[bazovye], list[piro]] = [list[piro], list[bazovye]];
+  }
+  return list;
+})();
+
 export function Collections() {
   const [expanded, setExpanded] = useState(false);
-  const hidden = Math.max(0, COLLECTIONS.length - COL_VISIBLE);
+  const hidden = Math.max(0, HOME_COLLECTIONS.length - COL_VISIBLE);
 
   const toggle = () => {
     if (!expanded) {
@@ -34,7 +45,7 @@ export function Collections() {
           <p>Готовые подборки под любое торжество — от выписки из роддома и до 100-го юбилея!</p>
         </div>
         <div className={`collections${expanded ? " expanded" : ""}`} id="collectionsGrid">
-          {COLLECTIONS.map((c, idx) => {
+          {HOME_COLLECTIONS.map((c, idx) => {
             const grad =
               c.bg ||
               `linear-gradient(150deg,${hexa(COLORS[c.colors[0]], 0.3)},${hexa(COLORS[c.colors[c.colors.length - 1]], 0.16)})`;

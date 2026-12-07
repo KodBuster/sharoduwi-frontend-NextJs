@@ -84,6 +84,12 @@ interface AppProviderProps {
   catalogCollection?: CollectionSlug;
   /** Данные каталога с сервера (SSR, кэш 5 мин) */
   initialCatalog?: InitialCatalog;
+  /**
+   * Дополнительные товары, которых может не быть в загруженном каталоге
+   * (например, полка «Рекомендуем» на главной). Нужны, чтобы корзина
+   * и избранное находили товар по id.
+   */
+  extraProducts?: Product[];
 }
 
 function getStaticFallback(collection?: CollectionSlug): Product[] {
@@ -101,6 +107,7 @@ export function AppProvider({
   children,
   catalogCollection,
   initialCatalog,
+  extraProducts,
 }: AppProviderProps) {
   const cacheKey = getClientCatalogCacheKey(catalogCollection);
   const [cart, setCart] = useState<Cart>(() => readStoredCart());
@@ -226,8 +233,10 @@ export function AppProvider({
   }, [catalogCollection, cacheKey, initialCatalog?.products.length]);
 
   const getProduct = useCallback(
-    (id: number) => products.find((product) => product.id === id),
-    [products]
+    (id: number) =>
+      products.find((product) => product.id === id) ??
+      extraProducts?.find((product) => product.id === id),
+    [products, extraProducts]
   );
 
   const cartCount = useMemo(
@@ -436,7 +445,6 @@ export function AppProvider({
       getProduct,
     ]
   );
-
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 

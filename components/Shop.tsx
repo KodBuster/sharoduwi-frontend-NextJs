@@ -21,6 +21,8 @@ interface ShopProps {
   /** Плашка Яндекс.Рейтинга над чипами (страница Каталог) */
   showTrustBadge?: boolean;
   trustBadge?: YandexTrustBadgeData;
+  /** На главной: не дублировать товары, уже показанные в полке «Рекомендуем» */
+  excludeRecommended?: boolean;
 }
 
 export function Shop({
@@ -30,6 +32,7 @@ export function Shop({
   previewLimit,
   showTrustBadge = false,
   trustBadge,
+  excludeRecommended = false,
 }: ShopProps) {
   const {
     activeTag,
@@ -58,9 +61,19 @@ export function Shop({
       const okCollection =
         !collectionFilter || p.collectionSlug === collectionFilter;
       const okFav = !favOnly || isFav(p.id);
-      return okTag && okCollection && okFav;
+      // На главной над каталогом уже есть полка «Рекомендуем» — не повторяем те же карточки
+      const okNotRecommended = !(excludeRecommended && p.recommended);
+      return okTag && okCollection && okFav && okNotRecommended;
     });
-  }, [activeTag, collectionFilter, favOnly, isFav, isFullCatalog, products]);
+  }, [
+    activeTag,
+    collectionFilter,
+    excludeRecommended,
+    favOnly,
+    isFav,
+    isFullCatalog,
+    products,
+  ]);
 
   const visibleList = isPreview && !favOnly ? list.slice(0, previewLimit) : list;
   const hasMore = isPreview && !favOnly && list.length > previewLimit;

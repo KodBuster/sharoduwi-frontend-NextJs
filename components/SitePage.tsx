@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { AppProvider, useApp } from "@/context/AppContext";
 import { MaybeCityProvider } from "@/context/CityContext";
+import type { Product } from "@/lib/data";
 import {
   useCountUp,
   useEscapeKey,
@@ -20,6 +21,7 @@ import { Background } from "@/components/Background";
 import { TopBar } from "@/components/TopBar";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
+import { Recommended } from "@/components/Recommended";
 import { Collections } from "@/components/Collections";
 import { Shop } from "@/components/Shop";
 import { HowItWorks } from "@/components/HowItWorks";
@@ -58,12 +60,14 @@ function SiteEffects() {
 
 export default function SitePage({
   faqItems,
+  recommendedProducts,
 }: {
   faqItems?: { q: string; a: string }[];
+  recommendedProducts?: Product[];
 } = {}) {
   return (
     <MaybeCityProvider>
-      <AppProvider>
+      <AppProvider extraProducts={recommendedProducts}>
       <SiteEffects />
       <ScrollProgress />
       <Background />
@@ -72,8 +76,9 @@ export default function SitePage({
       <Header />
       <a id="top" />
       <Hero />
+      <Recommended items={recommendedProducts} />
       <Collections />
-      <Shop previewLimit={4} />
+      <Shop previewLimit={4} excludeRecommended />
       <HowItWorks />
       <WhySection />
       <GuaranteeSection />

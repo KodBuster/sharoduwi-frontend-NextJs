@@ -6,6 +6,9 @@ import { FAQ_ITEMS } from "@/lib/data";
 import { buildCityAlternates } from "@/lib/cities";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { buildFaqSchema, toJsonLdGraph } from "@/lib/seo/schema";
+import { getRecommendedProducts } from "@/lib/products-service";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   ...buildPageMetadata({
@@ -17,13 +20,14 @@ export const metadata: Metadata = {
   alternates: buildCityAlternates("/"),
 };
 
-export default function Home() {
+export default async function Home() {
   const faqSchema = toJsonLdGraph(buildFaqSchema(FAQ_ITEMS));
+  const recommendedProducts = await getRecommendedProducts().catch(() => []);
 
   return (
     <>
       <JsonLd data={faqSchema} />
-      <SitePage />
+      <SitePage recommendedProducts={recommendedProducts} />
     </>
   );
 }

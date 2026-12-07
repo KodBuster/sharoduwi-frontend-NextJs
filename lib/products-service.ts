@@ -9,6 +9,7 @@ import {
   isAdvantShopConfigured,
 } from "@/lib/advantshop/config";
 import { PRODUCTS, type Product, type ProductDetails, type ProductTag } from "@/lib/data";
+import { RECOMMENDED_LIMIT } from "@/lib/recommended";
 import {
   buildStaticProductDetails,
   findProductBySlug,
@@ -161,6 +162,28 @@ export async function getRelatedProducts(
   });
 
   return products.filter((item) => item.id !== product.id).slice(0, limit);
+}
+
+/**
+ * Товары с маркером «Рекомендуем» в AdvantShop — для полки «Рекомендуем» на главной.
+ * Список берётся из того же кэша, что и каталог, поэтому отдельного запроса к API нет.
+ *
+ * Жёсткий таймаут: если каталог ещё не прогрет, страница не должна ждать полный
+ * обход 22 категорий (иначе сборочный бюджет 60 с на страницу вылетает).
+ * Пустой ответ не проблема — клиент дополнит полку из загруженного каталога.
+ */
+export async function getRecommendedProducts(
+  limit = RECOMMENDED_LIMIT,
+  timeoutMs = 8000
+): Promise<Product[]> {
+  const catalog = await Promise.race([
+    getCatalogProducts().catch(() => [] as Product[]),
+    new Promise<Product[]>((resolve) => {
+      setTimeout(() => resolve([]), timeoutMs).unref?.();
+    }),
+  ]);
+
+  return catalog.filter((product) => product.recommended).slice(0, limit);
 }
 
 export { resolveCollectionSlug };
