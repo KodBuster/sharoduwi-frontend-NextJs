@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { useCity } from "@/context/CityContext";
@@ -8,6 +9,7 @@ import { CitySwitcher } from "@/components/CitySwitcher";
 import { CityLink } from "@/components/CityLink";
 import { HowToOrderLink } from "@/components/HowToOrderLink";
 import { HeaderSearchModal } from "@/components/HeaderSearchModal";
+import { rememberCityPickerReturnPath } from "@/lib/cities";
 
 const LOGO = ["Ш", "А", "Р", "О", "Д", "У", "В", "Ы"];
 
@@ -280,6 +282,17 @@ export function Header() {
               {favCount}
             </span>
           </button>
+          <Link
+            href="/cities"
+            className="icon-btn head-delivery-location"
+            aria-label="Место доставки"
+            onClick={() => rememberCityPickerReturnPath(pathname)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 10c0 6-9 11-9 11s-9-5-9-11a9 9 0 0118 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          </Link>
           <button className="icon-btn hdr-burger" id="hdrBurger" aria-label="Меню" type="button" onClick={openMob}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
               <path d="M4 7h16M4 12h16M4 17h16" />

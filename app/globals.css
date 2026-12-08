@@ -273,7 +273,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   background:#fff;border:1px solid var(--line);transition:.25s var(--ease);color:var(--ink)}
 .icon-btn:hover{transform:translateY(-3px);border-color:var(--pink);color:var(--pink);box-shadow:var(--shadow-soft)}
 .icon-btn svg{width:21px;height:21px}
-.icon-btn.hdr-burger{display:none}
+.icon-btn.hdr-burger,.icon-btn.head-delivery-location{display:none}
 .cart-count{position:absolute;top:-4px;right:-4px;min-width:21px;height:21px;padding:0 5px;border-radius:999px;
   background:var(--pink);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;
   font-family:'Onest';transform:scale(0);transition:transform .3s var(--ease)}
@@ -1250,7 +1250,7 @@ a.col-card{color:inherit}
   .nav{display:none}
   .btn-order{display:none}
   .hdr-burger{display:none}
-  .icon-btn.hdr-burger{display:grid}
+  .icon-btn.hdr-burger,.icon-btn.head-delivery-location{display:grid}
   .header{padding:0;padding-top:env(safe-area-inset-top,0);overflow-x:clip;max-width:100%}
   .header-inner{margin:0;max-width:100%;width:100%;border-radius:0;gap:8px 4px;overflow:hidden;
     padding:10px max(10px,env(safe-area-inset-right)) 10px max(10px,env(safe-area-inset-left));
@@ -1283,7 +1283,7 @@ a.col-card{color:inherit}
   .cities-page-shell .header-city,
   .collection-page-shell .header-city,
   .header--home .header-city{display:none !important;max-height:0 !important;margin:0;padding:0;overflow:hidden;pointer-events:none;opacity:0 !important}
-  .head-actions{grid-area:actions;justify-self:end;align-self:center;gap:2px;flex:0 0 auto;padding-right:0;position:relative;max-width:min(168px,48vw)}
+  .head-actions{grid-area:actions;justify-self:end;align-self:center;gap:2px;flex:0 0 auto;padding-right:0;position:relative}
   .icon-btn{width:34px;height:34px;flex-shrink:0;background:#fff;
     box-shadow:0 0 0 1px var(--line),0 4px 12px -6px rgba(40,16,42,.12)}
   .icon-btn svg{width:17px;height:17px}
@@ -1440,7 +1440,9 @@ a.col-card{color:inherit}
   .collections:not(.collections--catalog){grid-template-columns:1fr}
   .collections--catalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .col-card{aspect-ratio:16/10}
-  .header .logo{font-size:14px}
+  .header .logo{font-size:13px}
+  .head-actions .icon-btn,.head-search:not(.open){width:32px;height:32px}
+  .head-search:not(.open) .hs-btn{width:30px;height:30px}
   .mob-menu nav a{font-size:20px}
 }
 /* Ландшафт на телефонах (низкая высота) */
