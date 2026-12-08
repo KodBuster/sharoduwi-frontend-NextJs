@@ -1247,6 +1247,7 @@ a.col-card{color:inherit}
   .collections--catalog .col-card .col-overlay{
     background:linear-gradient(to top, rgba(40,16,42,.72) 0%, transparent 62%)}
   .products{grid-template-columns:repeat(2,1fr)}
+  .products.rec-products{grid-template-columns:repeat(2,minmax(0,1fr))}
   .nav{display:none}
   .btn-order{display:none}
   .hdr-burger{display:none}
@@ -1437,6 +1438,8 @@ a.col-card{color:inherit}
 /* Очень узкие экраны */
 @media (max-width:360px){
   .products{grid-template-columns:1fr;gap:16px}
+  .products.rec-products{gap:12px}
+  .rec-products .card-foot{flex-direction:column;align-items:stretch}
   .collections:not(.collections--catalog){grid-template-columns:1fr}
   .collections--catalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .col-card{aspect-ratio:16/10}
