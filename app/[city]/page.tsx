@@ -9,7 +9,10 @@ import {
   getCityForParams,
   cityPath,
 } from "@/lib/cities";
+import { getRecommendedProducts } from "@/lib/products-service";
 import { buildFaqSchema, buildLocalBusinessSchema, toJsonLdGraph } from "@/lib/seo/schema";
+
+export const revalidate = 300;
 
 type CityHomeProps = {
   params: Promise<{ city: string }>;
@@ -27,6 +30,7 @@ export default async function CityHomePage({ params }: CityHomeProps) {
   const city = getCityForParams(cityParam);
   if (!city) notFound();
   const faqItems = getCityFaqItems(city);
+  const recommendedProducts = await getRecommendedProducts().catch(() => []);
 
   const schema = toJsonLdGraph(
     buildLocalBusinessSchema(city),
@@ -36,7 +40,7 @@ export default async function CityHomePage({ params }: CityHomeProps) {
   return (
     <>
       <JsonLd data={schema} />
-      <SitePage faqItems={faqItems} />
+      <SitePage faqItems={faqItems} recommendedProducts={recommendedProducts} />
     </>
   );
 }
