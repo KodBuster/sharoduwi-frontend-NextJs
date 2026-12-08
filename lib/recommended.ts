@@ -41,24 +41,26 @@ function normalizePropertyText(value: string): string {
  * и как галочку — поэтому кроме «да» принимаем типовые варианты истины.
  * Пустое значение и «нет» рекомендацией не считаются.
  */
-export function isRecommendedProperty(
-  name: string | undefined,
-  value: string | undefined
-): boolean {
-  if (!name || !value) return false;
+export function isRecommendedPropertyName(name: string | undefined): boolean {
+  if (!name) return false;
+  return normalizePropertyText(name).includes(RECOMMENDED_PROPERTY_STEM);
+}
 
-  const normalizedName = normalizePropertyText(name);
-  if (!normalizedName.includes(RECOMMENDED_PROPERTY_STEM)) {
-    return false;
-  }
-
-  // В списке значений может прийти «Да, Нет» — рекомендацией считаем только чистое «да»
-  const normalizedValue = normalizePropertyText(value);
+/** Значение свойства означает «да» (в списке вида «Да, Нет» — если есть «да») */
+export function isTruthyPropertyValue(value: string | undefined): boolean {
+  const normalizedValue = normalizePropertyText(value ?? "");
   if (!normalizedValue) return false;
 
   return normalizedValue
     .split(/[,;]/)
     .some((part) => TRUTHY_PROPERTY_VALUES.has(part.trim()));
+}
+
+export function isRecommendedProperty(
+  name: string | undefined,
+  value: string | undefined
+): boolean {
+  return isRecommendedPropertyName(name) && isTruthyPropertyValue(value);
 }
 
 /** Есть ли среди свойств товара «Рекомендованный = да» */

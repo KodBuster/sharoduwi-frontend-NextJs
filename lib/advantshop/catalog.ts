@@ -5,7 +5,12 @@ import { advantshopClientFetch, advantshopFetch } from "./client";
 import { getCollectionCategoryPaths } from "./config";
 import { mapCatalogProduct, mapProductDetails } from "./mapper";
 import { isAdvantShopProductInStock } from "./stock";
-import { hasRecommendedProperty, RECOMMENDED_LIMIT } from "@/lib/recommended";
+import {
+  hasRecommendedProperty,
+  isRecommendedPropertyName,
+  isTruthyPropertyValue,
+  RECOMMENDED_LIMIT,
+} from "@/lib/recommended";
 import type {
   AdvantShopCatalogResponse,
   AdvantShopCategoriesResponse,
@@ -21,21 +26,18 @@ const SORT_MAP: Record<string, string> = {
   new: "DescByAddingDate",
 };
 
-/** Сколько товаров параллельно проверяем на свойство «Рекомендованный» */
-const RECOMMENDED_PROPERTY_CONCURRENCY = 4;
+/** Сколько товаров параллельно опрашиваем на свойство (запрос лёгкий, GET) */
+const RECOMMENDED_PROPERTY_CONCURRENCY = 12;
 
 /**
- * Общий лимит проверок свойств за один обход.
+ * Бюджет времени на сборку полки.
  *
- * Свойства отдаются только по одному товару (`GET /api/products/{id}/properties`),
- * поэтому полный перебор каталога — это тысячи запросов и гарантированный таймаут.
- * Ограничиваем бюджет: проверяем понемногу в каждой категории, чтобы рекомендация
- * нашлась в любой из них, а не только в первой.
+ * Свойства AdvantShop отдаёт только по одному товару, поэтому первый проход
+ * по каталогу небыстрый. Результат кэшируется на 5 минут, так что медленный
+ * первый проход допустим — но страница не должна висеть бесконечно.
+ * К этому моменту отдаём то, что успели найти, а не пустой список.
  */
-const RECOMMENDED_TOTAL_CHECKS = 160;
-
-/** Сколько товаров проверяем в одной категории за проход */
-const RECOMMENDED_CHECKS_PER_CATEGORY = 12;
+const RECOMMENDED_SCAN_TIMEOUT_MS = 20_000;
 
 function isMissingCategoryError(error: unknown): boolean {
   return (
@@ -80,11 +82,24 @@ async function fetchAllCatalogProducts(body: Record<string, unknown>) {
   return products;
 }
 
+/**
+ * Свойства товара из карточки.
+ *
+ * Тип `inDetails` — то, что AdvantShop показывает в детальном описании и по
+ * умолчанию отдаёт в API. Ошибку логируем: раньше она глушилась молча, и
+ * «рекомендованный» товар мог выпасть из полки без единого следа в логах.
+ */
 async function fetchProductProperties(productId: number): Promise<AdvantShopProperty[]> {
   const response = await advantshopClientFetch<AdvantShopPropertiesResponse>(
     `/api/products/${productId}/properties`,
     { searchParams: { type: "inDetails" } }
-  ).catch(() => [] as AdvantShopPropertiesResponse);
+  ).catch((error) => {
+    console.warn(
+      `AdvantShop: свойства товара ${productId} недоступны`,
+      error
+    );
+    return [] as AdvantShopPropertiesResponse;
+  });
 
   return flattenAdvantShopProperties(response);
 }
@@ -166,121 +181,237 @@ async function fetchProductsForCollection(
   return mapCatalogItems(Array.from(itemsById.values()), collectionSlug);
 }
 
+type AdvantShopFilterFacetValue = {
+  id?: string | number;
+  text?: string;
+};
+
+type AdvantShopFilterFacet = {
+  type?: string;
+  title?: string;
+  values?: AdvantShopFilterFacetValue[];
+};
+
 /**
- * Проверить свойства товаров и отобрать те, у которых «Рекомендованный» = «да».
- *
- * Свойства в AdvantShop отдаются только отдельным запросом на каждый товар,
- * поэтому:
- *  • идём с ограниченным параллелизмом, чтобы не уронить магазин;
- *  • останавливаемся, когда набрали нужное количество;
- *  • уважаем бюджет времени — если не успели, отдаём то, что нашли.
+ * Фасеты фильтра категории — единственное место, где API отдаёт id значений
+ * свойства. Нужны, чтобы отфильтровать товары на стороне AdvantShop вместо
+ * перебора свойств каждого товара (в каталоге их 650+, это сотни запросов).
  */
-async function pickRecommendedProducts(
-  items: NonNullable<AdvantShopCatalogResponse["products"]>,
-  collectionSlug: CollectionSlug,
+async function fetchCatalogFilterFacets(
+  url: string
+): Promise<AdvantShopFilterFacet[]> {
+  try {
+    const response = await advantshopClientFetch<
+      AdvantShopFilterFacet[] | { status?: string }
+    >("/api/catalog/filter", { method: "POST", body: { url } });
+
+    return Array.isArray(response) ? response : [];
+  } catch (error) {
+    console.warn(`AdvantShop: фасеты фильтра недоступны для "${url}"`, error);
+    return [];
+  }
+}
+
+/** id значений свойства «Рекомендованный» = «да» в фасетах категории */
+async function fetchRecommendedValueIds(
+  url: string
+): Promise<Array<string | number>> {
+  const facets = await fetchCatalogFilterFacets(url);
+  const ids = new Set<string | number>();
+
+  for (const facet of facets) {
+    if (facet.type !== "prop") continue;
+    if (!isRecommendedPropertyName(facet.title)) continue;
+
+    for (const value of facet.values ?? []) {
+      if (value.id == null) continue;
+      if (!isTruthyPropertyValue(value.text)) continue;
+      const numeric = Number(value.id);
+      ids.add(Number.isFinite(numeric) ? numeric : String(value.id));
+    }
+  }
+
+  return [...ids];
+}
+
+/**
+ * Оставить товары, у которых свойство «Рекомендованный» = «да».
+ *
+ * Свойства AdvantShop отдаёт только по одному товару
+ * (`GET /api/products/{id}/properties`), в списке каталога их нет.
+ * Проверяем параллельно, с ограничением, чтобы не уронить магазин.
+ *
+ * Проверяем ВЕСЬ переданный список, без обрезки по числу запросов и без
+ * зависимости от порядка категорий. Раньше стоял бюджет 160 запросов с обрезкой
+ * по категориям, из-за чего «Пиротехника» (последняя, 22-я в COLLECTIONS)
+ * не проверялась никогда, и полка всегда оставалась пустой.
+ */
+async function keepRecommendedOnly(
+  products: Product[],
   limit: number,
   deadline: number
 ): Promise<Product[]> {
-  const picked: Product[] = [];
+  const found: { index: number; product: Product }[] = [];
   let nextIndex = 0;
 
   async function worker() {
-    while (nextIndex < items.length && picked.length < limit) {
+    while (found.length < limit) {
       if (Date.now() > deadline) return;
 
       const index = nextIndex;
       nextIndex += 1;
-      const item = items[index];
+      if (index >= products.length) return;
 
-      const properties = await fetchProductProperties(item.productId);
+      const product = products[index];
+      const properties = await fetchProductProperties(product.id);
       if (!hasRecommendedProperty(properties)) continue;
-      if (picked.length >= limit) return;
-      if (Date.now() > deadline) return;
+      if (found.length >= limit) return;
 
-      picked.push(mapCatalogProduct(item, collectionSlug, properties));
+      found.push({ index, product: { ...product, recommended: true } });
     }
   }
 
   const workers = Array.from(
-    { length: Math.min(RECOMMENDED_PROPERTY_CONCURRENCY, items.length) },
+    { length: Math.min(RECOMMENDED_PROPERTY_CONCURRENCY, products.length) },
     () => worker()
   );
   await Promise.all(workers);
 
-  return picked;
+  // Порядок каталога стабильнее случайного порядка параллельных воркеров
+  return found
+    .sort((a, b) => a.index - b.index)
+    .slice(0, limit)
+    .map((entry) => entry.product);
 }
 
 /**
- * Товары со свойством «Рекомендованный» = «да» — для полки на главной.
+ * Быстрый путь: получить рекомендованные товары коллекции через фильтр каталога.
  *
- * Каталог AdvantShop не отдаёт свойства в общем списке (только по одному товару),
- * поэтому идём по категориям, проверяем свойства порциями и укладываемся в бюджет.
- * `deadline` защищает страницу от ожидания полного перебора каталога.
+ * Если свойство участвует в фильтре, каталог сам вернёт только нужные товары —
+ * 2 запроса вместо перебора свойств. Кандидатов всё равно проверяем по свойствам:
+ * магазин может проигнорировать `propertyLists`, и тогда вернётся вся категория —
+ * без проверки мы бы пометили рекомендованными все товары подряд.
+ */
+async function collectRecommendedViaFilter(
+  collectionSlug: CollectionSlug,
+  limit: number,
+  deadline: number
+): Promise<Product[]> {
+  const paths = getCollectionCategoryPaths(collectionSlug);
+  if (!paths.length || limit <= 0) return [];
+
+  const requireStock = COLLECTION_REQUIRE_POSITIVE_STOCK[collectionSlug];
+  const picked = new Map<number, Product>();
+
+  for (const url of paths) {
+    if (picked.size >= limit || Date.now() > deadline) break;
+
+    const valueIds = await fetchRecommendedValueIds(url);
+    if (!valueIds.length) continue;
+
+    try {
+      const items = await fetchAllCatalogProducts({
+        url,
+        sorting: "NoSorting",
+        propertyLists: [valueIds],
+      });
+
+      const candidates = items
+        .filter((item) => !requireStock || isAdvantShopProductInStock(item))
+        .map((item) => mapCatalogProduct(item, collectionSlug));
+
+      if (!candidates.length) continue;
+
+      const confirmed = await keepRecommendedOnly(
+        candidates,
+        limit - picked.size,
+        deadline
+      );
+
+      for (const product of confirmed) {
+        if (picked.size >= limit) break;
+        picked.set(product.id, product);
+      }
+    } catch (error) {
+      if (isMissingCategoryError(error)) continue;
+      console.warn(
+        `AdvantShop: фильтр рекомендаций не сработал для "${url}"`,
+        error
+      );
+    }
+  }
+
+  return [...picked.values()];
+}
+
+/**
+ * Товары со свойством «Рекомендованный» = «да» — для полки «Рекомендуем».
+ *
+ * Два пути, которые дополняют друг друга:
+ *
+ * 1. Фильтр каталога по id значения свойства — по коллекциям параллельно.
+ *    Дёшево (~2 запроса на коллекцию). Работает только там, где свойство
+ *    участвует в фильтре (иначе фасеты его не отдают).
+ * 2. Проверка свойств товаров каталога. Дороже, но находит рекомендации везде,
+ *    включая категории, у которых фасетов нет.
+ *
+ * Второй путь запускаем, если первый не набрал полку целиком: иначе товары из
+ * категорий без фасетов терялись бы, стоило найтись хоть одному в другой.
+ *
+ * Результат кэшируется на 5 минут вместе с каталогом, `deadline` не даёт
+ * странице висеть, если магазин тормозит.
  */
 export async function fetchAdvantShopRecommendedProducts(options?: {
   limit?: number;
   timeoutMs?: number;
 }): Promise<Product[]> {
   const limit = options?.limit ?? RECOMMENDED_LIMIT;
-  const deadline = Date.now() + (options?.timeoutMs ?? 7000);
-  const picked = new Map<number, Product>();
-  let checksLeft = RECOMMENDED_TOTAL_CHECKS;
+  const deadline =
+    Date.now() + (options?.timeoutMs ?? RECOMMENDED_SCAN_TIMEOUT_MS);
+  const found = new Map<number, Product>();
 
-  for (const collection of COLLECTIONS) {
-    if (picked.size >= limit) break;
-    if (Date.now() > deadline || checksLeft <= 0) break;
+  await mapWithConcurrency(COLLECTIONS, 6, async (collection) => {
+    if (found.size >= limit || Date.now() > deadline) return;
 
-    const paths = getCollectionCategoryPaths(collection.slug);
-    if (!paths.length) continue;
-
-    const itemsById = new Map<
-      number,
-      NonNullable<AdvantShopCatalogResponse["products"]>[number]
-    >();
-
-    for (const url of paths) {
-      if (Date.now() > deadline) break;
-      try {
-        const items = await fetchAllCatalogProducts({
-          url,
-          sorting: "NoSorting",
-        });
-        const requireStock = COLLECTION_REQUIRE_POSITIVE_STOCK[collection.slug];
-        for (const item of items) {
-          if (requireStock && !isAdvantShopProductInStock(item)) continue;
-          itemsById.set(item.productId, item);
-        }
-      } catch (error) {
-        if (isMissingCategoryError(error)) continue;
-        console.warn(
-          `AdvantShop recommended: категория недоступна для "${collection.slug}"`,
-          error
-        );
-      }
-    }
-
-    if (!itemsById.size) continue;
-
-    const batch = Array.from(itemsById.values()).slice(
-      0,
-      Math.min(RECOMMENDED_CHECKS_PER_CATEGORY, checksLeft)
-    );
-
-    const found = await pickRecommendedProducts(
-      batch,
+    const items = await collectRecommendedViaFilter(
       collection.slug,
-      limit - picked.size,
+      limit - found.size,
       deadline
     );
-    checksLeft -= batch.length;
 
-    for (const product of found) {
-      if (picked.size >= limit) break;
-      if (!picked.has(product.id)) picked.set(product.id, product);
+    for (const product of items) {
+      if (found.size >= limit) break;
+      if (!found.has(product.id)) found.set(product.id, product);
+    }
+  });
+
+  // Полку не набрали — проверяем свойства всех товаров каталога
+  if (found.size < limit && Date.now() < deadline) {
+    const products = await fetchAdvantShopProducts().catch((error) => {
+      console.warn("AdvantShop «Рекомендуем»: каталог недоступен", error);
+      return [] as Product[];
+    });
+
+    const remaining = products.filter((product) => !found.has(product.id));
+    const scanned = await keepRecommendedOnly(
+      remaining,
+      limit - found.size,
+      deadline
+    );
+
+    for (const product of scanned) {
+      if (found.size >= limit) break;
+      found.set(product.id, product);
     }
   }
 
-  return Array.from(picked.values());
+  if (!found.size) {
+    console.warn(
+      "AdvantShop «Рекомендуем»: товары со свойством «Рекомендованный» = «да» не найдены"
+    );
+  }
+
+  return [...found.values()];
 }
 
 export async function fetchAdvantShopProducts(options?: {

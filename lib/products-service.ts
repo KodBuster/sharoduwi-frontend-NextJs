@@ -169,8 +169,9 @@ export async function getRelatedProducts(
  * Товары со свойством «Рекомендованный» = «да» — для полки «Рекомендуем» на главной.
  *
  * Каталог AdvantShop не отдаёт свойства товаров в общем списке, поэтому полка
- * собирается отдельным обходом с кэшем (5 мин, как каталог) и бюджетом времени.
- * Пустой ответ не критичен: клиент дополнит полку из загруженного каталога.
+ * собирается отдельным проходом с кэшем (5 мин, как каталог).
+ * `timeoutMs` — страховка страницы: если магазин тормозит, отдаём пустой список,
+ * а фоновый запрос всё равно прогреет кэш для следующего открытия.
  */
 const getCachedRecommendedProducts = unstable_cache(
   async (limit: number) => {
@@ -183,16 +184,19 @@ const getCachedRecommendedProducts = unstable_cache(
 
 export async function getRecommendedProducts(
   limit = RECOMMENDED_LIMIT,
-  timeoutMs = 8000
+  timeoutMs = 30_000
 ): Promise<Product[]> {
   const catalog = await Promise.race([
-    getCachedRecommendedProducts(limit).catch(() => [] as Product[]),
+    getCachedRecommendedProducts(limit).catch((error) => {
+      console.error("AdvantShop: не удалось собрать «Рекомендуем»:", error);
+      return [] as Product[];
+    }),
     new Promise<Product[]>((resolve) => {
       setTimeout(() => resolve([]), timeoutMs).unref?.();
     }),
   ]);
 
-  return catalog.filter((product) => product.recommended).slice(0, limit);
+  return catalog.slice(0, limit);
 }
 
 export { resolveCollectionSlug };
