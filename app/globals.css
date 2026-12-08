@@ -1615,16 +1615,8 @@ h1,h2,h3,h4,.display,.logo,.sec-tag,.brand-word,.hero-stats .st b,.hero-badge .p
 
 /* ============================================================
    РЕКОМЕНДУЕМ — полка товаров на главной (маркер AdvantShop)
-   Колонки берём из .products, здесь только ограничиваем до 2 рядов:
-   десктоп 4×2 = 8, планшет 3×2 = 6, мобильный 2×2 = 4, узкий 1×2 = 2
+   Колонки берём из .products, показываем все карточки из
+   RECOMMENDED_LIMIT (8): десктоп 4×2, планшет 3×3,
+   мобильный 2×4, узкий экран 1×8
    ============================================================ */
 .rec-products .card{content-visibility:auto;contain-intrinsic-size:auto 480px}
-@media (max-width:1024px){
-  .rec-products .card:nth-child(n+7){display:none}
-}
-@media (max-width:860px){
-  .rec-products .card:nth-child(n+5){display:none}
-}
-@media (max-width:360px){
-  .rec-products .card:nth-child(n+3){display:none}
-}
