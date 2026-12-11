@@ -26,7 +26,9 @@ const COLLECTION_IMAGE_FILES: Record<CollectionSlug, string> = {
   pirotekhnika: "Пиротехника.png",
 };
 
-const COLLECTION_VIDEO_FILES: Partial<Record<CollectionSlug, string>> = {};
+const COLLECTION_VIDEO_FILES: Partial<Record<CollectionSlug, string>> = {
+  pirotekhnika: "piro.mp4",
+};
 
 export function getCollectionImageSrc(slug: CollectionSlug): string {
   const file = COLLECTION_IMAGE_FILES[slug];
