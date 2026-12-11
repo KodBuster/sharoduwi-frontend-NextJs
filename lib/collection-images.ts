@@ -27,7 +27,7 @@ const COLLECTION_IMAGE_FILES: Record<CollectionSlug, string> = {
 };
 
 const COLLECTION_VIDEO_FILES: Partial<Record<CollectionSlug, string>> = {
-  pirotekhnika: "piro.mp4",
+  pirotekhnika: "piro-silent.mp4",
 };
 
 export function getCollectionImageSrc(slug: CollectionSlug): string {
