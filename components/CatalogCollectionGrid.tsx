@@ -6,6 +6,10 @@ import { getCollectionImageSrc } from "@/lib/collection-images";
 import { hexa } from "@/lib/balloons";
 import type { CollectionSlug } from "@/lib/products";
 
+const CATALOG_COLLECTIONS = [...COLLECTIONS].sort(
+  (a, b) => Number(b.slug === "pirotekhnika") - Number(a.slug === "pirotekhnika")
+);
+
 interface CatalogCollectionGridProps {
   activeSlug?: CollectionSlug | null;
 }
@@ -13,7 +17,7 @@ interface CatalogCollectionGridProps {
 export function CatalogCollectionGrid({ activeSlug }: CatalogCollectionGridProps) {
   return (
     <div className="collections collections--catalog expanded" aria-label="Коллекции">
-      {COLLECTIONS.map((collection) => {
+      {CATALOG_COLLECTIONS.map((collection) => {
         const grad =
           collection.bg ||
           `linear-gradient(150deg,${hexa(COLORS[collection.colors[0]], 0.3)},${hexa(COLORS[collection.colors[collection.colors.length - 1]], 0.16)})`;
