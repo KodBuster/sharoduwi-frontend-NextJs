@@ -142,7 +142,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           <h3>{product.name}</h3>
         </Link>
         {!canIncreaseCartQuantity(product, 0) && (
-          <span className="stock-unavailable">Нет в наличии</span>
+          <span className="stock-unavailable">Под заказ</span>
         )}
         <div className="card-foot">
           <div className="card-price-block">

@@ -76,7 +76,7 @@ export function ProductActions({ product }: ProductActionsProps) {
           <circle cx="18" cy="20" r="1.6" />
           <path d="M1.5 2.5h3l2.3 12.1a1.7 1.7 0 001.7 1.4h8.4a1.7 1.7 0 001.7-1.3L22 7H6" />
         </svg>
-        {canIncrease ? "В корзину" : "Нет в наличии"}
+        {canIncrease ? "В корзину" : "Под заказ"}
       </button>
       <button
         className={`product-fav-btn${isFav(productId) ? " active" : ""}`}
