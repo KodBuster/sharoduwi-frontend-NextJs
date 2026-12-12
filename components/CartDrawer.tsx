@@ -8,6 +8,7 @@ import { useCity } from "@/context/CityContext";
 import { OrderDeliverySummary } from "@/components/DeliveryPriceMeta";
 import { COLORS } from "@/lib/data";
 import type { Product } from "@/lib/data";
+import { canIncreaseCartQuantity } from "@/lib/cart";
 import { balloonSVG, fmt } from "@/lib/balloons";
 import { getCityBySlug } from "@/lib/cities";
 import { getDeliveryFee } from "@/lib/delivery-fee";
@@ -112,7 +113,7 @@ export function CartDrawer() {
                       −
                     </button>
                     <span>{qty}</span>
-                    <button className="qbtn" type="button" onClick={() => incrementCart(id)}>
+                    <button className="qbtn" type="button" disabled={!canIncreaseCartQuantity(p, qty)} onClick={() => incrementCart(id)}>
                       +
                     </button>
                   </div>

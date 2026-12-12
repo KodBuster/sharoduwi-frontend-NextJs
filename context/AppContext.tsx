@@ -19,6 +19,7 @@ import {
 } from "@/lib/client-catalog-cache";
 import type { CollectionSlug, TagFilter } from "@/lib/products";
 import { persistCart, readStoredCart } from "@/lib/cart-storage";
+import { canIncreaseCartQuantity } from "@/lib/cart";
 import { persistFav, readStoredFav, type FavMap } from "@/lib/fav-storage";
 import {
   persistSearchQuery,
@@ -233,9 +234,12 @@ export function AppProvider({
   }, [catalogCollection, cacheKey, initialCatalog?.products.length]);
 
   const getProduct = useCallback(
-    (id: number) =>
-      products.find((product) => product.id === id) ??
-      extraProducts?.find((product) => product.id === id),
+    (id: number) => {
+      const extra = extraProducts?.find((product) => product.id === id);
+      return extra?.collectionSlug === "pirotekhnika"
+        ? extra
+        : products.find((product) => product.id === id) ?? extra;
+    },
     [products, extraProducts]
   );
 
@@ -257,11 +261,20 @@ export function AppProvider({
     [getProduct]
   );
 
+  const incrementCart = useCallback((id: number) => {
+    const product = getProduct(id);
+    setCart((prev) => {
+      const quantity = prev[id] ?? 0;
+      return canIncreaseCartQuantity(product, quantity) ? { ...prev, [id]: quantity + 1 } : prev;
+    });
+  }, [getProduct]);
+
   const addToCart = useCallback(
     (id: number, x?: number, y?: number) => {
-      setCart((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
-      showToast(id);
       const product = getProduct(id);
+      if (!canIncreaseCartQuantity(product, cart[id] ?? 0)) return;
+      incrementCart(id);
+      showToast(id);
       if (product) {
         trackAddToCart({
           id: product.id,
@@ -272,12 +285,8 @@ export function AppProvider({
       }
       if (x != null && y != null) burstRef.current?.(x, y, 40);
     },
-    [showToast, getProduct]
+    [cart, getProduct, incrementCart, showToast]
   );
-
-  const incrementCart = useCallback((id: number) => {
-    setCart((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
-  }, []);
 
   const decrementCart = useCallback((id: number) => {
     setCart((prev) => {

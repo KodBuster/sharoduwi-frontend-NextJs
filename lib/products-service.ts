@@ -28,7 +28,7 @@ const getCachedAdvantShopCatalog = unstable_cache(
       collectionKey === "all" ? undefined : (collectionKey as CollectionSlug);
     return fetchAdvantShopProducts({ collection, sort });
   },
-  ["advantshop-catalog"],
+  ["advantshop-catalog-v2"],
   { revalidate: CATALOG_REVALIDATE_SECONDS, tags: ["catalog"] }
 );
 
@@ -137,7 +137,8 @@ export async function getProductDetails(
     try {
       const details = await loadAdvantShopProductDetails(
         summary.id,
-        summary.collectionSlug
+        summary.collectionSlug,
+        summary.artNo
       );
       if (details) {
         if (!Number.isFinite(details.price) || details.price <= 0) {
@@ -178,7 +179,7 @@ const getCachedRecommendedProducts = unstable_cache(
     if (!isAdvantShopConfigured()) return [] as Product[];
     return fetchAdvantShopRecommendedProducts({ limit });
   },
-  ["advantshop-recommended"],
+  ["advantshop-recommended-v2"],
   { revalidate: CATALOG_REVALIDATE_SECONDS, tags: ["catalog"] }
 );
 

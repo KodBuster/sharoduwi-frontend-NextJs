@@ -14,7 +14,7 @@ import {
 import { useConfettiCursor } from "@/hooks/useConfettiCursor";
 import type { Product } from "@/lib/data";
 import type { CatalogSource } from "@/lib/client-catalog-cache";
-import type { CartItem } from "@/lib/cart";
+import { canIncreaseCartQuantity, type CartItem } from "@/lib/cart";
 import { COLORS } from "@/lib/data";
 import { balloonSVG, fmt } from "@/lib/balloons";
 import {
@@ -135,6 +135,7 @@ function CheckoutContent() {
       quantity: qty,
       artNo: p.artNo,
       urlPath: p.urlPath,
+      collectionSlug: p.collectionSlug,
     }));
 
     try {
@@ -397,6 +398,7 @@ function CheckoutContent() {
                             className="qbtn"
                             type="button"
                             aria-label="Увеличить"
+                            disabled={!canIncreaseCartQuantity(p, qty)}
                             onClick={() => incrementCart(id)}
                           >
                             +

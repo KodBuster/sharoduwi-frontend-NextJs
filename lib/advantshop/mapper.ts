@@ -5,6 +5,7 @@ import { getProductSlug } from "@/lib/product-slug";
 import { inferProductTags, inferTagsFromCollection, parseTagsFromPropertyValue } from "@/lib/products";
 import { hasRecommendedProperty } from "@/lib/recommended";
 import { resolveAdvantShopImageUrl, resolveAdvantShopImageUrls } from "./images";
+import { getAdvantShopProductAmount } from "./stock";
 import type {
   AdvantShopCatalogProduct,
   AdvantShopPhoto,
@@ -160,6 +161,8 @@ export function mapCatalogProduct(
 ): Product {
   const { price, old } = pickPrices(item);
   const rawImage = pickCatalogImage(item);
+  const tracksStock = collectionSlug === "pirotekhnika";
+  const artNo = (tracksStock ? item.offerArtNo?.trim() : undefined) || pickArtNo(item)?.trim();
 
   return {
     id: item.productId,
@@ -173,7 +176,8 @@ export function mapCatalogProduct(
     tag: mapBadge(item),
     recommended: isRecommendedProduct(properties),
     img: rawImage ? resolveAdvantShopImageUrl(rawImage, "middle") : undefined,
-    artNo: pickArtNo(item),
+    artNo,
+    stockLimit: tracksStock ? getAdvantShopProductAmount(item, artNo) ?? 0 : undefined,
     urlPath: item.urlPath,
   };
 }
@@ -181,9 +185,10 @@ export function mapCatalogProduct(
 export function mapProductDetails(
   item: AdvantShopProductDetails,
   collectionSlug: CollectionSlug,
-  properties: AdvantShopProperty[] = []
+  properties: AdvantShopProperty[] = [],
+  artNo?: string
 ): ProductDetails {
-  const base = mapCatalogProduct(item, collectionSlug, properties);
+  const base = mapCatalogProduct({ ...item, offerArtNo: artNo }, collectionSlug, properties);
   const images = resolveAdvantShopImageUrls(collectProductPageImages(item), "big");
   const primaryImage = images[0] ?? base.img;
 

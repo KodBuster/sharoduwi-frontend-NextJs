@@ -1124,6 +1124,8 @@ a.col-card{color:inherit}
   font-size:20px;font-weight:800;line-height:1;cursor:pointer;display:grid;place-items:center;transition:.15s var(--ease)}
 .qty-stepper .qbtn:hover{background:rgba(255,255,255,.25)}
 .qty-stepper .qbtn:active{transform:scale(.9)}
+.qbtn:disabled,.product-add-btn:disabled{opacity:.5;cursor:not-allowed;pointer-events:none}
+.stock-unavailable{color:var(--ink-2);font-size:13px;font-weight:700}
 .qty-stepper .qv{min-width:22px;text-align:center;color:#fff;font-weight:800;font-family:'Unbounded';font-size:14px}
 /* Бейдж количества на изображении карточки */
 .card-vis{position:relative}

@@ -5,12 +5,14 @@ import { useApp } from "@/context/AppContext";
 import { useCity } from "@/context/CityContext";
 import { DeliveryPriceMeta } from "@/components/DeliveryPriceMeta";
 import type { Product } from "@/lib/data";
+import { canIncreaseCartQuantity } from "@/lib/cart";
 import { COLORS } from "@/lib/data";
 import { getCityBySlug } from "@/lib/cities";
 import { getProductSlug } from "@/lib/product-slug";
 import { cluster, fmt, hexa } from "@/lib/balloons";
 
-function CartControl({ id }: { id: number }) {
+function CartControl({ product }: { product: Product }) {
+  const { id } = product;
   const { getCartQty, addToCart, incrementCart, decrementCart } = useApp();
   const q = getCartQty(id);
 
@@ -34,6 +36,7 @@ function CartControl({ id }: { id: number }) {
           className="qbtn"
           type="button"
           aria-label="Больше"
+          disabled={!canIncreaseCartQuantity(product, q)}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -45,6 +48,8 @@ function CartControl({ id }: { id: number }) {
       </div>
     );
   }
+
+  if (!canIncreaseCartQuantity(product, q)) return null;
 
   return (
     <button
@@ -136,6 +141,9 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           <span className="card-cat">{product.collection}</span>
           <h3>{product.name}</h3>
         </Link>
+        {!canIncreaseCartQuantity(product, 0) && (
+          <span className="stock-unavailable">Нет в наличии</span>
+        )}
         <div className="card-foot">
           <div className="card-price-block">
             <div className="card-price">
@@ -156,7 +164,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             />
           </div>
           <div className="card-cart">
-            <CartControl id={product.id} />
+            <CartControl product={product} />
           </div>
         </div>
       </div>

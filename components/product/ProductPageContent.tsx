@@ -103,7 +103,7 @@ export function ProductPageContent({
             ) : (
               <p className="product-lead">{leadFallback}</p>
             )}
-            <ProductActions productId={product.id} />
+            <ProductActions product={product} />
           </div>
         </div>
 

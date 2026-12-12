@@ -8,6 +8,8 @@ export type AdvantShopPhoto = {
 export type AdvantShopCatalogProduct = {
   productId: number;
   offerId?: number;
+  offerArtNo?: string;
+  enabled?: boolean;
   urlPath: string;
   name: string;
   briefDescription?: string;

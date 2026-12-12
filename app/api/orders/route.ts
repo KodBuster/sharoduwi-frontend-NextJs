@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { submitAdvantShopOrder } from "@/lib/advantshop/orders";
+import { OrderStockError, submitAdvantShopOrder } from "@/lib/advantshop/orders";
 import { isAdvantShopConfigured } from "@/lib/advantshop/config";
 import type { CartItem } from "@/lib/cart";
 import {
@@ -35,8 +35,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Некорректный запрос" }, { status: 400 });
   }
 
-  if (!body.customer || !Array.isArray(body.items) || body.items.length === 0) {
+  if (!body?.customer || !Array.isArray(body.items) || body.items.length === 0) {
     return NextResponse.json({ error: "Корзина пуста" }, { status: 400 });
+  }
+  if (body.items.some((item) => !item || !Number.isSafeInteger(item.id) || item.id <= 0 ||
+    !Number.isSafeInteger(item.quantity) || item.quantity <= 0)) {
+    return NextResponse.json({ error: "Некорректное количество товара" }, { status: 400 });
   }
 
   const customer: CheckoutFormData = {
@@ -148,6 +152,9 @@ export async function POST(request: Request) {
       staffAlertSent: Boolean(alertResult?.ok && (alertResult.sent > 0 || alertResult.total === 0)),
     });
   } catch (error) {
+    if (error instanceof OrderStockError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
     console.error("Order error:", error);
     const message =
       error instanceof Error ? error.message : "Не удалось оформить заказ";

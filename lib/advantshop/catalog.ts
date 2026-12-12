@@ -1,10 +1,9 @@
 import type { CollectionSlug } from "@/lib/products";
 import type { Product, ProductDetails } from "@/lib/data";
-import { COLLECTIONS, COLLECTION_REQUIRE_POSITIVE_STOCK } from "@/lib/data";
+import { COLLECTIONS } from "@/lib/data";
 import { advantshopClientFetch, advantshopFetch } from "./client";
 import { getCollectionCategoryPaths } from "./config";
 import { mapCatalogProduct, mapProductDetails } from "./mapper";
-import { isAdvantShopProductInStock } from "./stock";
 import {
   hasRecommendedProperty,
   isRecommendedPropertyName,
@@ -157,22 +156,26 @@ async function fetchProductsForCollection(
     NonNullable<AdvantShopCatalogResponse["products"]>[number]
   >();
 
-  for (const url of paths) {
+  const pages = await mapWithConcurrency(paths, 3, async (url) => {
     try {
-      const items = await fetchAllCatalogProducts({ url, sorting: sort });
-      const requireStock = COLLECTION_REQUIRE_POSITIVE_STOCK[collectionSlug];
-      for (const item of items) {
-        if (requireStock && !isAdvantShopProductInStock(item)) continue;
-        itemsById.set(item.productId, item);
-      }
+      return await fetchAllCatalogProducts({
+        url,
+        sorting: sort,
+        ...(collectionSlug === "pirotekhnika" ? { available: false } : {}),
+      });
     } catch (error) {
       if (isMissingCategoryError(error)) {
         console.warn(
           `AdvantShop category not found for "${collectionSlug}" (url: ${url})`
         );
-        continue;
+        return [];
       }
       throw error;
+    }
+  });
+  for (const items of pages) {
+    for (const item of items) {
+      if (item.enabled !== false) itemsById.set(item.productId, item);
     }
   }
 
@@ -300,7 +303,6 @@ async function collectRecommendedViaFilter(
   const paths = getCollectionCategoryPaths(collectionSlug);
   if (!paths.length || limit <= 0) return [];
 
-  const requireStock = COLLECTION_REQUIRE_POSITIVE_STOCK[collectionSlug];
   const picked = new Map<number, Product>();
 
   for (const url of paths) {
@@ -313,11 +315,12 @@ async function collectRecommendedViaFilter(
       const items = await fetchAllCatalogProducts({
         url,
         sorting: "NoSorting",
+        ...(collectionSlug === "pirotekhnika" ? { available: false } : {}),
         propertyLists: [valueIds],
       });
 
       const candidates = items
-        .filter((item) => !requireStock || isAdvantShopProductInStock(item))
+        .filter((item) => item.enabled !== false)
         .map((item) => mapCatalogProduct(item, collectionSlug));
 
       if (!candidates.length) continue;
@@ -455,7 +458,8 @@ export async function findAdvantShopProductById(
 
 export async function loadAdvantShopProductDetails(
   productId: number,
-  collectionSlug: CollectionSlug
+  collectionSlug: CollectionSlug,
+  artNo?: string
 ): Promise<ProductDetails | null> {
   const [details, properties] = await Promise.all([
     advantshopClientFetch<AdvantShopProductDetailsResponse>(
@@ -466,5 +470,5 @@ export async function loadAdvantShopProductDetails(
 
   if (!details?.productId) return null;
 
-  return mapProductDetails(details, collectionSlug, properties);
+  return mapProductDetails(details, collectionSlug, properties, artNo);
 }

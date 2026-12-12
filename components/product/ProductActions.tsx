@@ -1,12 +1,15 @@
 "use client";
 
 import { useApp } from "@/context/AppContext";
+import { canIncreaseCartQuantity } from "@/lib/cart";
+import type { Product } from "@/lib/data";
 
 interface ProductActionsProps {
-  productId: number;
+  product: Product;
 }
 
-export function ProductActions({ productId }: ProductActionsProps) {
+export function ProductActions({ product }: ProductActionsProps) {
+  const productId = product.id;
   const {
     getCartQty,
     addToCart,
@@ -17,6 +20,7 @@ export function ProductActions({ productId }: ProductActionsProps) {
     openCart,
   } = useApp();
   const qty = getCartQty(productId);
+  const canIncrease = canIncreaseCartQuantity(product, qty);
 
   if (qty > 0) {
     return (
@@ -35,6 +39,7 @@ export function ProductActions({ productId }: ProductActionsProps) {
             className="qbtn"
             type="button"
             aria-label="Больше"
+            disabled={!canIncrease}
             onClick={() => incrementCart(productId)}
           >
             +
@@ -63,6 +68,7 @@ export function ProductActions({ productId }: ProductActionsProps) {
       <button
         className="btn btn-primary product-add-btn"
         type="button"
+        disabled={!canIncrease}
         onClick={(e) => addToCart(productId, e.clientX, e.clientY)}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
@@ -70,7 +76,7 @@ export function ProductActions({ productId }: ProductActionsProps) {
           <circle cx="18" cy="20" r="1.6" />
           <path d="M1.5 2.5h3l2.3 12.1a1.7 1.7 0 001.7 1.4h8.4a1.7 1.7 0 001.7-1.3L22 7H6" />
         </svg>
-        В корзину
+        {canIncrease ? "В корзину" : "Нет в наличии"}
       </button>
       <button
         className={`product-fav-btn${isFav(productId) ? " active" : ""}`}

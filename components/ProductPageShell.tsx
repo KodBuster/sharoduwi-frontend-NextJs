@@ -93,7 +93,10 @@ export function ProductPageShell({
 
   return (
     <MaybeCityProvider>
-      <AppProvider initialCatalog={initialCatalog}>
+      <AppProvider
+        initialCatalog={initialCatalog}
+        extraProducts={product.collectionSlug === "pirotekhnika" ? [product] : undefined}
+      >
         <ProductPageView
           product={product}
           relatedProducts={relatedProducts}

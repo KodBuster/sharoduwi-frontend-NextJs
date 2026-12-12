@@ -12,7 +12,7 @@ type CatalogCacheEntry = {
 /** Совпадает с ADVANTSHOP_REVALIDATE_SECONDS (по умолчанию 300) */
 export const CATALOG_CLIENT_CACHE_MS = 300_000;
 
-const STORAGE_PREFIX = "sharoduwi-catalog:";
+const STORAGE_PREFIX = "sharoduwi-catalog-v2:";
 
 export function getClientCatalogCacheKey(collection?: CollectionSlug): string {
   return collection ?? "all";

@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { CartItem } from "@/lib/cart";
 import type { CheckoutFormData } from "@/lib/checkout";
 import { formatAdvantShopPhone } from "@/lib/checkout";
-import { findAdvantShopProductById } from "@/lib/advantshop/catalog";
+import { fetchAdvantShopProducts, findAdvantShopProductById } from "@/lib/advantshop/catalog";
 import { advantshopFetch } from "./client";
 import { isAdvantShopConfigured } from "./config";
 import type { AdvantShopOrderAddResponse } from "./types";
@@ -53,6 +53,8 @@ export type SubmitStorefrontOrderResult = {
   advantshopOrderId?: number;
   advantshopOrderNumber?: string;
 };
+
+export class OrderStockError extends Error {}
 
 const EMPTY_CUSTOMER_GUID = "00000000-0000-0000-0000-000000000000";
 
@@ -125,7 +127,8 @@ function buildCustomerComment(input: SubmitStorefrontOrderInput): string | undef
 
 function buildOrderPayload(
   input: SubmitStorefrontOrderInput,
-  orderItems: AdvantShopOrderItem[]
+  orderItems: AdvantShopOrderItem[],
+  checkAvailability: boolean
 ): AdvantShopOrderPayload {
   const { firstName, lastName } = splitCustomerName(input.customer.name);
   const phone = formatAdvantShopPhone(input.customer.phone);
@@ -153,7 +156,7 @@ function buildOrderPayload(
     PaymentName: "Согласование при звонке",
     ShippingCost: input.deliveryFee,
     CheckOrderItemExist: true,
-    CheckOrderItemAvailable: false,
+    CheckOrderItemAvailable: checkAvailability,
     SkipBusinessProcessesAfterCreatingOrder: false,
     OrderItems: orderItems,
   };
@@ -166,10 +169,37 @@ export async function submitAdvantShopOrder(
     throw new Error("AdvantShop не настроен на сервере");
   }
 
+  // POST /api/catalog запрашивает остатки напрямую, без кэша витрины.
+  const inventory = await fetchAdvantShopProducts({ collection: "pirotekhnika" });
+  const inventoryById = new Map(inventory.map((product) => [product.id, product]));
+  const inventoryByArticle = new Map(
+    inventory.flatMap((product) =>
+      product.artNo ? [[product.artNo.toLowerCase(), product] as const] : []
+    )
+  );
+  const orderedAmounts = new Map<string, number>();
   const orderItems: AdvantShopOrderItem[] = [];
 
   for (const item of input.items) {
-    const artNo = await resolveArtNo(item);
+    const knownProduct = inventoryById.get(item.id);
+    const requestedArticle = item.artNo?.trim().toLowerCase();
+    if (knownProduct && requestedArticle && requestedArticle !== knownProduct.artNo?.toLowerCase()) {
+      throw new OrderStockError(`«${knownProduct.name}»: товар обновился. Обновите корзину.`);
+    }
+    const artNo = knownProduct?.artNo ?? (await resolveArtNo(item));
+    const article = artNo.toLowerCase();
+    const stockProduct = knownProduct ?? inventoryByArticle.get(article);
+    if (item.collectionSlug === "pirotekhnika" && !stockProduct) {
+      throw new OrderStockError(`«${item.name}» больше недоступен для заказа. Обновите корзину.`);
+    }
+    if (stockProduct) {
+      const quantity = (orderedAmounts.get(article) ?? 0) + item.quantity;
+      const available = stockProduct.stockLimit ?? 0;
+      if (!stockProduct.artNo || quantity > available) {
+        throw new OrderStockError(`«${stockProduct.name}»: в наличии ${available} шт. Измените количество в корзине.`);
+      }
+      orderedAmounts.set(article, quantity);
+    }
     orderItems.push({
       ArtNo: artNo,
       Name: item.name,
@@ -178,7 +208,7 @@ export async function submitAdvantShopOrder(
     });
   }
 
-  const payload = buildOrderPayload(input, orderItems);
+  const payload = buildOrderPayload(input, orderItems, orderedAmounts.size > 0);
   return postAdvantShopOrder(payload);
 }
 
